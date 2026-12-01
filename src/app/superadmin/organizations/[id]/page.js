@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import superadminApi from "@/lib/superadminApi";
 import { toast } from "sonner";
-import Cookies from "js-cookie";
+import Cookies from "@/lib/cookies";
 
 const clinicTypeLabel = {
   veterinary:    "Veterinaria",

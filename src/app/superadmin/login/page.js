@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Cookies from "js-cookie";
+import Cookies from "@/lib/cookies";
 import axios from "axios";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";

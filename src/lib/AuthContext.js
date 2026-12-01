@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect } from "react"
-import Cookies from "js-cookie"
+import Cookies from "@/lib/cookies";
 import api from "./api"
 
 const AuthContext = createContext({})

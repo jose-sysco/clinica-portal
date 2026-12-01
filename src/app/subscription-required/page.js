@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import Cookies from "js-cookie";
+import Cookies from "@/lib/cookies";
 import { Suspense } from "react";
 
 const reasons = {
