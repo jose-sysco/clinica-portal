@@ -1,5 +1,5 @@
 import axios from 'axios'
-import Cookies from 'js-cookie'
+import Cookies from "@/lib/cookies";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3010'
 

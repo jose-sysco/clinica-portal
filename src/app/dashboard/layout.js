@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Cookies from "js-cookie";
+import Cookies from "@/lib/cookies";
 import { getConfig } from "@/lib/clinicConfig";
 import { useFeatures } from "@/lib/useFeature";
 import GlobalSearch from "@/components/GlobalSearch";
