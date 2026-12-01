@@ -74,3 +74,35 @@ export function SegmentedBar({ segments }) {
     </div>
   );
 }
+
+// Barras diarias (últimos 7 días), una sola serie.
+export function DailyBars({ data, color = "var(--primary)", height = 150, label }) {
+  const dayLabel = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("es-GT", { weekday: "short" }).replace(".", "");
+  return (
+    <div style={{ height }} role="img" aria-label={label}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barCategoryGap="30%">
+          <CartesianGrid vertical={false} stroke="var(--border)" />
+          <XAxis dataKey="day" tickFormatter={dayLabel} tickLine={false} axisLine={false}
+                 tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} interval={0} />
+          <YAxis width={32} tickLine={false} axisLine={false} allowDecimals={false}
+                 tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+          <Tooltip
+            cursor={{ fill: "color-mix(in srgb, var(--foreground) 6%, transparent)" }}
+            content={({ active, payload }) =>
+              active && payload?.length ? (
+                <div className="rounded-lg border border-border bg-popover px-3 py-2 text-xs shadow-xl">
+                  <p className="text-muted-foreground capitalize">
+                    {new Date(`${payload[0].payload.day}T12:00:00`).toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "short" })}
+                  </p>
+                  <p className="mt-0.5 font-semibold tabular-nums text-foreground">{payload[0].value}</p>
+                </div>
+              ) : null
+            }
+          />
+          <Bar dataKey="count" fill={color} radius={[4, 4, 0, 0]} maxBarSize={24} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

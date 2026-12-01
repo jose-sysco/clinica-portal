@@ -225,7 +225,11 @@ export default function CustomerDetail() {
         <div className="rounded-xl border border-border bg-card px-4 py-3.5">
           <p className="text-xs text-muted-foreground">Precio mensual</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">{c.plan === "trial" ? "Prueba" : money(c.monthly_price)}</p>
-          <p className="text-xs text-muted-foreground">{c.plan === "trial" ? `${c.trial_days_remaining} días restantes` : c.has_custom_price ? "Precio pactado" : "Precio del plan"}</p>
+          <p className="text-xs text-muted-foreground">
+            {c.plan === "trial"
+              ? `${c.trial_days_remaining} días restantes`
+              : `${c.has_custom_price ? "Pactado" : "Del plan"}${c.billing_starts_on ? ` · cobro desde ${formatDate(c.billing_starts_on, { month: "short", year: "numeric" })}` : ""}`}
+          </p>
         </div>
         {[
           ["Doctores", t.doctors, t.max_doctors], ["Pacientes", t.patients, t.max_patients],

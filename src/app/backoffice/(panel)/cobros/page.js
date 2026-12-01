@@ -69,7 +69,7 @@ export default function CollectionsPage() {
                 { key: "months", label: "Meses", render: (r) => (
                   <div className="flex gap-1">
                     {r.months.map((m) => (
-                      <span key={m.period} title={`${m.period}: ${m.paid ? `pagado ${money(m.paid)}` : m.due ? "pendiente" : "antes del alta"}`}
+                      <span key={m.period} title={`${m.period}: ${m.paid ? `pagado ${money(m.paid)}` : m.due ? "pendiente" : "no se cobra"}`}
                             className={cn("grid h-6 w-8 place-items-center rounded text-[10px] capitalize",
                               m.paid ? "bg-[var(--bo-success)]/15 text-[var(--bo-success)]" : m.due ? "bg-[var(--bo-danger)]/15 text-[var(--bo-danger)]" : "bg-muted text-muted-foreground/60")}>
                         {monthLabel(m.period)}
@@ -82,7 +82,10 @@ export default function CollectionsPage() {
               ]}
             />
           </Card>
-          <p className="mt-3 text-xs text-muted-foreground">Verde: pagado · Rojo: pendiente · Gris: antes de que el cliente se diera de alta. El color siempre acompaña el texto del mes y el monto.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+        Verde: pagado · Rojo: pendiente · Gris: no se cobra (antes de su inicio de cobro, en prueba o después de una suspensión).
+        El inicio de cobro de cada cliente se edita en su ficha → Licencia.
+      </p>
         </>
       )}
     </>

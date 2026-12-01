@@ -23,6 +23,7 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
       max_doctors_override: customer.max_doctors_override ?? "",
       max_patients_override: customer.max_patients_override ?? "",
       salesperson_id: customer.salesperson?.id ?? "",
+      billing_starts_on: customer.billing_starts_on ? customer.billing_starts_on.slice(0, 7) : "",
       notes: "",
     });
     backofficeApi.get("/api/superadmin/salespersons").then(({ data }) => setSalespersons(data)).catch(() => setSalespersons([]));
@@ -41,6 +42,7 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
         salesperson_id: form.salesperson_id || null,
       };
       if (form.plan === "trial" && form.trial_ends_at) payload.trial_ends_at = form.trial_ends_at;
+      if (form.plan !== "trial" && form.billing_starts_on) payload.billing_starts_on = form.billing_starts_on;
       if (form.locked_price_monthly !== "") payload.locked_price_monthly = form.locked_price_monthly;
       payload.max_doctors_override  = form.max_doctors_override  === "" ? null : form.max_doctors_override;
       payload.max_patients_override = form.max_patients_override === "" ? null : form.max_patients_override;
@@ -73,6 +75,11 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
           {form.plan === "trial" && (
             <Field label="Fin de la prueba">
               <Input type="date" value={form.trial_ends_at || ""} onChange={set("trial_ends_at")} />
+            </Field>
+          )}
+          {form.plan !== "trial" && (
+            <Field label="Inicio de cobro" hint={customer?.plan === "trial" ? "Vacío = el mes en que pasa a pago" : "Primer mes que se le cobra"}>
+              <Input type="month" value={form.billing_starts_on || ""} onChange={set("billing_starts_on")} />
             </Field>
           )}
           <Field label="Precio pactado (GTQ)" hint="Vacío = precio del plan">

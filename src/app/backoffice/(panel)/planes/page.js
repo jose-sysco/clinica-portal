@@ -21,6 +21,7 @@ const CATEGORY_LABELS = {
 export default function SuperadminPlansPage() {
   const [plans, setPlans]         = useState([]);
   const [allFeatures, setAll]     = useState({});
+  const [alwaysOn, setAlwaysOn]   = useState([]);
   const [loading, setLoading]     = useState(true);
   const [saving, setSaving]       = useState(null); // plan id being saved
   const [edited, setEdited]       = useState({});   // { planId: { features: [...], price_monthly: X } }
@@ -33,6 +34,7 @@ export default function SuperadminPlansPage() {
       const r = await superadminApi.get("/api/superadmin/plan_configurations");
       setPlans(r.data.plans);
       setAll(r.data.features);
+      setAlwaysOn(r.data.always_on || []);
       // Initialize edited state with current values
       const init = {};
       r.data.plans.forEach((p) => {
@@ -47,6 +49,7 @@ export default function SuperadminPlansPage() {
   };
 
   const toggleFeature = (planId, featureKey) => {
+    if (alwaysOn.includes(featureKey)) return; // base del producto: siempre incluida
     setEdited((prev) => {
       const current = prev[planId]?.features || [];
       const has = current.includes(featureKey);
@@ -68,9 +71,17 @@ export default function SuperadminPlansPage() {
   };
 
   const savePlan = async (plan) => {
+    const data    = edited[plan.id];
+    const removed = plan.features.filter((f) => !data.features.includes(f));
+    if (removed.length && plan.customers_count > 0) {
+      const names = removed.map((f) => allFeatures[f]?.label || f).join(", ");
+      if (!window.confirm(
+        `Vas a quitar ${names} del plan ${PLAN_COLORS[plan.plan]?.label || plan.name}.\n\n` +
+        `${plan.customers_count} cliente(s) con este plan dejarán de tener acceso de inmediato. ¿Continuar?`
+      )) return;
+    }
     setSaving(plan.id);
     try {
-      const data = edited[plan.id];
       await superadminApi.patch(`/api/superadmin/plan_configurations/${plan.id}`, {
         features:      data.features,
         price_monthly: data.price_monthly,
@@ -80,8 +91,8 @@ export default function SuperadminPlansPage() {
         p.id === plan.id ? { ...p, features: data.features, price_monthly: data.price_monthly } : p
       ));
       toast.success(`Plan ${PLAN_COLORS[plan.plan]?.label || plan.name} guardado`);
-    } catch {
-      toast.error("Error al guardar el plan");
+    } catch (err) {
+      toast.error(err?.response?.data?.errors?.join(", ") || "Error al guardar el plan");
     } finally {
       setSaving(null);
     }
@@ -120,7 +131,7 @@ export default function SuperadminPlansPage() {
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Planes y funcionalidades</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted-foreground)" }}>
-          Define qué funcionalidades incluye cada plan de licencia
+          Define qué funcionalidades incluye cada plan. Los cambios aplican de inmediato a todos los clientes del plan y quedan en la auditoría.
         </p>
       </div>
 
@@ -153,6 +164,7 @@ export default function SuperadminPlansPage() {
               <p className="text-xs mb-3" style={{ color: "var(--muted-foreground)" }}>por mes</p>
               <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
                 {edited[plan.id]?.features?.length || 0} funcionalidades
+                {typeof plan.customers_count === "number" && <> · {plan.customers_count} cliente{plan.customers_count === 1 ? "" : "s"}</>}
               </p>
               {dirty && (
                 <button
@@ -204,22 +216,28 @@ export default function SuperadminPlansPage() {
                   }}
                 >
                   <td className="px-5 py-3">
-                    <p className="text-sm" style={{ color: "var(--muted-foreground)" }}>{feature.label}</p>
-                    <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>{feature.key}</p>
+                    <p className="text-sm" style={{ color: "var(--foreground)" }}>
+                      {feature.label}
+                      {alwaysOn.includes(feature.key) && <span className="ml-2 text-[10px] uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>Siempre incluida</span>}
+                    </p>
+                    <p className="text-xs" style={{ color: "var(--muted-foreground)", opacity: 0.75 }}>{feature.key}</p>
                   </td>
                   {plans.map((plan) => {
-                    const enabled = edited[plan.id]?.features?.includes(feature.key) ?? false;
+                    const locked  = alwaysOn.includes(feature.key);
+                    const enabled = locked || (edited[plan.id]?.features?.includes(feature.key) ?? false);
                     const meta    = PLAN_COLORS[plan.plan] || {};
                     return (
                       <td key={plan.id} className="px-4 py-3 text-center">
                         <button
                           onClick={() => toggleFeature(plan.id, feature.key)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center mx-auto transition-all"
+                          disabled={locked}
+                          aria-label={`${feature.label} en ${PLAN_COLORS[plan.plan]?.label || plan.name}: ${enabled ? "incluida" : "no incluida"}`}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center mx-auto transition-all disabled:cursor-not-allowed disabled:opacity-60"
                           style={{
                             backgroundColor: enabled ? `${meta.color}22` : "var(--card)",
                             border:          `1px solid ${enabled ? meta.color : "var(--border)"}`,
                           }}
-                          title={enabled ? "Deshabilitar" : "Habilitar"}
+                          title={locked ? "Base del producto: siempre incluida" : enabled ? "Quitar del plan" : "Agregar al plan"}
                         >
                           {enabled ? (
                             <span style={{ color: meta.color, fontSize: "14px" }}>✓</span>
