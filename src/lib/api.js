@@ -1,65 +1,51 @@
 import axios from 'axios'
 import Cookies from "@/lib/cookies";
+import { clearPortalSession, getImpersonation } from "@/lib/session";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3010'
 
+// Sesión por cookies httpOnly: el navegador las envía solo (withCredentials).
+// "X-Auth-Mode: cookie" le indica a la API que no devuelva tokens en el JSON.
 const api = axios.create({
-  baseURL: API_URL,
-  headers: { 'Content-Type': 'application/json' }
+  baseURL:         API_URL,
+  withCredentials: true,
+  headers:         { 'Content-Type': 'application/json', 'X-Auth-Mode': 'cookie' },
 })
 
 // ── Request interceptor ───────────────────────────────────────────────────────
-// Adjunta token de acceso y slug a cada request automáticamente
-
+// La clínica activa viaja en X-Organization-Slug (multi-tenant)
 api.interceptors.request.use((config) => {
-  const token = Cookies.get('token')
-  const slug  = Cookies.get('organization_slug')
-
-  if (token) config.headers['Authorization'] = `Bearer ${token}`
-  if (slug)  config.headers['X-Organization-Slug'] = slug
-
+  const slug = Cookies.get('organization_slug')
+  if (slug) config.headers['X-Organization-Slug'] = slug
   return config
 })
 
 // ── Refresh logic ─────────────────────────────────────────────────────────────
-// Maneja renovación silenciosa de tokens y cola de requests concurrentes
+// Renovación silenciosa (la API rota el refresh token en su cookie) y cola de
+// requests concurrentes mientras se renueva.
 
-let isRefreshing  = false
-let failedQueue   = []   // requests que llegaron mientras se estaba renovando
-
-const processQueue = (error, token = null) => {
-  failedQueue.forEach(({ resolve, reject }) => {
-    error ? reject(error) : resolve(token)
-  })
-  failedQueue = []
-}
+let refreshPromise = null
 
 const clearSession = () => {
-  Cookies.remove('token')
-  Cookies.remove('refresh_token')
-  Cookies.remove('organization_slug')
-  window.location.href = '/login'
+  const imp = getImpersonation()
+  clearPortalSession()
+  // Una sesión de soporte vencida regresa al backoffice
+  window.location.href = imp?.return_to || '/login'
 }
 
-const attemptRefresh = async () => {
-  const rawRefresh = Cookies.get('refresh_token')
-  const slug       = Cookies.get('organization_slug')
-
-  if (!rawRefresh) throw new Error('no_refresh_token')
-
-  // Usamos axios directamente para evitar el interceptor response (loop infinito)
-  const response = await axios.post(
-    `${API_URL}/api/v1/auth/refresh`,
-    { refresh_token: rawRefresh },
-    { headers: { 'X-Organization-Slug': slug, 'Content-Type': 'application/json' } }
-  )
-
-  const { token, refresh_token: newRefresh } = response.data
-
-  Cookies.set('token', token,       { expires: 1 / 24 })   // 1 hora
-  Cookies.set('refresh_token', newRefresh, { expires: 30 }) // 30 días
-
-  return token
+const refreshSession = () => {
+  if (!refreshPromise) {
+    // axios "pelado" para no pasar por el interceptor de respuesta
+    refreshPromise = axios.post(`${API_URL}/api/v1/auth/refresh`, null, {
+      withCredentials: true,
+      headers: {
+        'Content-Type':        'application/json',
+        'X-Auth-Mode':         'cookie',
+        'X-Organization-Slug': Cookies.get('organization_slug') || '',
+      },
+    }).finally(() => { refreshPromise = null })
+  }
+  return refreshPromise
 }
 
 // ── Response interceptor ──────────────────────────────────────────────────────
@@ -67,48 +53,24 @@ const attemptRefresh = async () => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config
+    const originalRequest = error.config || {}
 
-    // ── 401: intentar renovar token ────────────────────────────────────────
-    // Excluir endpoints de auth — sus 401 son errores reales (contraseña incorrecta),
-    // no tokens expirados, y no deben disparar el flujo de refresh.
-    const isAuthEndpoint = originalRequest.url?.includes('/auth/sign_in') ||
-                           originalRequest.url?.includes('/auth/sign_up')
+    // Los 401 de login son errores reales (contraseña incorrecta), no expiración.
+    const isAuthEndpoint = /\/auth\/(sign_in|sign_up|refresh)/.test(originalRequest.url || '')
 
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
-
-      // Si ya hay un refresh en curso, encolar este request
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        })
-          .then((token) => {
-            originalRequest.headers['Authorization'] = `Bearer ${token}`
-            return api(originalRequest)
-          })
-          .catch((err) => Promise.reject(err))
-      }
-
       originalRequest._retry = true
-      isRefreshing = true
-
+      // Las sesiones de soporte no tienen refresh: al vencer se vuelve al backoffice
+      if (getImpersonation()) {
+        clearSession()
+        return Promise.reject(error)
+      }
       try {
-        const newToken = await attemptRefresh()
-
-        // Actualizar header por defecto y despachar requests en cola
-        api.defaults.headers['Authorization'] = `Bearer ${newToken}`
-        originalRequest.headers['Authorization'] = `Bearer ${newToken}`
-        processQueue(null, newToken)
-
+        await refreshSession()
         return api(originalRequest)
-
       } catch (refreshError) {
-        processQueue(refreshError, null)
         clearSession()
         return Promise.reject(refreshError)
-
-      } finally {
-        isRefreshing = false
       }
     }
 
@@ -137,7 +99,6 @@ api.interceptors.response.use(
         ? `Demasiados intentos. Espera ${seconds} segundos.`
         : `Demasiados intentos. Espera ${minutes} minuto${minutes !== 1 ? 's' : ''}.`
 
-      // Importamos toast dinámicamente para no depender del módulo en este archivo
       import('sonner').then(({ toast }) => toast.error(msg))
     }
 
@@ -145,4 +106,5 @@ api.interceptors.response.use(
   }
 )
 
+export { API_URL }
 export default api

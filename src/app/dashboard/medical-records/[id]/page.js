@@ -526,14 +526,9 @@ export default function MedicalRecordDetailPage() {
 
   async function handleDownloadRx(rxId) {
     try {
-      const token = (await import("js-cookie")).default.get("token");
-      const slug  = (await import("js-cookie")).default.get("organization_slug");
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";
-      const res = await fetch(`${apiUrl}/api/v1/prescriptions/${rxId}/download`, {
-        headers: { Authorization: `Bearer ${token}`, "X-Organization-Slug": slug },
-      });
-      if (!res.ok) throw new Error("Error al descargar");
-      const blob = await res.blob();
+      const { default: api } = await import("@/lib/api");
+      const res  = await api.get(`/api/v1/prescriptions/${rxId}/download`, { responseType: "blob" });
+      const blob = res.data;
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement("a");
       a.href     = url;

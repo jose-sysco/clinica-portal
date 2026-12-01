@@ -207,16 +207,18 @@ function LoginForm() {
     setResendDone(false);
     setLoading(true);
     try {
-      const data = await login(org.slug, email, password);
+      await login(org.slug, email, password);
       if (allOrgs.length > 1) {
         localStorage.setItem("accessible_orgs", JSON.stringify(allOrgs));
       } else {
         localStorage.removeItem("accessible_orgs");
       }
-      router.push(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard");
+      router.push("/dashboard");
     } catch (err) {
       if (err.response?.data?.code === "email_not_verified") {
         setUnverifiedEmail(email);
+      } else if (err.response?.data?.code === "use_backoffice") {
+        window.location.href = "/backoffice/login";
       } else {
         setError(err.response?.data?.error || "Contraseña incorrecta. Intenta de nuevo.");
       }

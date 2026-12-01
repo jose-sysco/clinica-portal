@@ -65,9 +65,97 @@
   --sidebar-ring:           oklch(0.439 0 0);
 }
 
+/* Backoffice (equipo Agendia): tonos slate, con tema claro (.backoffice) y
+   oscuro (.backoffice.dark, lo pone next-themes). Se aplica con la clase
+   .backoffice en <html> (ver backoffice layout) para que también la tomen
+   los diálogos y menús que se renderizan en portales. */
+.backoffice {
+  color-scheme: light;
+  --background:             #f6f8fb;
+  --foreground:             #0f172a;
+  --card:                   #ffffff;
+  --card-foreground:        #0f172a;
+  --popover:                #ffffff;
+  --popover-foreground:     #0f172a;
+  --primary:                #2563eb;
+  --primary-foreground:     #ffffff;
+  --secondary:              #f1f5f9;
+  --secondary-foreground:   #0f172a;
+  --muted:                  #eef2f7;
+  --muted-foreground:       #5b6b82;
+  --accent:                 #e8eefc;
+  --accent-foreground:      #1e3a8a;
+  --destructive:            #dc2626;
+  --destructive-foreground: #ffffff;
+  --border:                 #e2e8f0;
+  --input:                  #ffffff;
+  --ring:                   #2563eb;
+  --sidebar:                #ffffff;
+  --sidebar-foreground:     #334155;
+  --sidebar-primary:        #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent:         #eef2ff;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border:         #e2e8f0;
+  --sidebar-ring:           #2563eb;
+  /* Semánticos (más intensos en claro para contraste sobre blanco) */
+  --bo-success:  #15803d;
+  --bo-warning:  #b45309;
+  --bo-danger:   #dc2626;
+  --bo-info:     #0369a1;
+  --bo-violet:   #6d28d9;
+}
+
+.backoffice.dark,
+.dark .backoffice {
+  color-scheme: dark;
+  --background:             #0b1120;
+  --foreground:             #e2e8f0;
+  --card:                   #111a2e;
+  --card-foreground:        #e2e8f0;
+  --popover:                #111a2e;
+  --popover-foreground:     #e2e8f0;
+  --primary:                #3b82f6;
+  --primary-foreground:     #ffffff;
+  --secondary:              #1e293b;
+  --secondary-foreground:   #e2e8f0;
+  --muted:                  #1e293b;
+  --muted-foreground:       #94a3b8;
+  --accent:                 #1e2a44;
+  --accent-foreground:      #bfdbfe;
+  --destructive:            #ef4444;
+  --destructive-foreground: #fef2f2;
+  --border:                 #1f2a40;
+  --input:                  #1e293b;
+  --ring:                   #3b82f6;
+  --sidebar:                #0a0f1c;
+  --sidebar-foreground:     #cbd5e1;
+  --sidebar-primary:        #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent:         #16213a;
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border:         #1a2338;
+  --sidebar-ring:           #3b82f6;
+  --bo-success:  #22c55e;
+  --bo-warning:  #f59e0b;
+  --bo-danger:   #ef4444;
+  --bo-info:     #38bdf8;
+  --bo-violet:   #a78bfa;
+}
+
+/* Botones de advertencia / peligro legibles en ambos temas */
+.bo-btn-warning { color: var(--bo-warning); background: color-mix(in srgb, var(--bo-warning) 12%, transparent); border: 1px solid color-mix(in srgb, var(--bo-warning) 40%, transparent); }
+.bo-btn-warning:hover { background: color-mix(in srgb, var(--bo-warning) 20%, transparent); }
+.bo-btn-danger { color: var(--bo-danger); background: color-mix(in srgb, var(--bo-danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--bo-danger) 40%, transparent); }
+.bo-btn-danger:hover { background: color-mix(in srgb, var(--bo-danger) 18%, transparent); }
+
+.backoffice body { background-color: var(--background); }
+.backoffice.dark ::-webkit-scrollbar-thumb,
+.dark .backoffice ::-webkit-scrollbar-thumb { background: #334155; }
+
 @theme inline {
   --font-sans:                        'Geist', 'Geist Fallback';
-  --font-mono:                        'Geist Mono', 'Geist Mono Fallback';
+  --font-mono:                        'Geist Mono', 'Geist Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-background:                 var(--background);
   --color-foreground:                 var(--foreground);
   --color-card:                       var(--card);

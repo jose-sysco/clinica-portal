@@ -7,6 +7,8 @@ import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Cookies from "@/lib/cookies";
+import api from "@/lib/api";
+import { markPortalSession } from "@/lib/session";
 import { getConfig } from "@/lib/clinicConfig";
 import { useFeatures } from "@/lib/useFeature";
 import GlobalSearch from "@/components/GlobalSearch";
@@ -335,48 +337,34 @@ const getNavGroups = (clinicType, role, features) => {
 // ── Impersonation banner ──────────────────────────────────────────────────────
 
 function ImpersonationBanner() {
-  const [info, setInfo] = useState(null);
+  // La sesión de soporte la marca la API (claim "imp" del token): /me la reporta.
+  const { impersonation, organization, logout } = useAuth();
+  const [minutesLeft, setMinutesLeft] = useState(null);
 
   useEffect(() => {
-    try {
-      const raw = Cookies.get("impersonating");
-      if (raw) setInfo(JSON.parse(raw));
-    } catch {
-      // cookie malformada — ignorar
-    }
-  }, []);
+    if (!impersonation?.expires_at) return;
+    const tick = () =>
+      setMinutesLeft(Math.max(0, Math.ceil((new Date(impersonation.expires_at) - Date.now()) / 60000)));
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, [impersonation?.expires_at]);
 
-  if (!info) return null;
-
-  const handleExit = () => {
-    const saToken = Cookies.get("sa_token");
-    const saRefresh = Cookies.get("sa_refresh_token");
-
-    Cookies.remove("impersonating");
-    Cookies.remove("sa_token");
-    Cookies.remove("sa_refresh_token");
-    Cookies.remove("organization_slug");
-    Cookies.remove("token");
-    Cookies.remove("refresh_token");
-
-    if (saToken) Cookies.set("token", saToken, { expires: 1 / 24 });
-    if (saRefresh) Cookies.set("refresh_token", saRefresh, { expires: 30 });
-
-    window.location.href = info.return_url || "/superadmin/organizations";
-  };
+  if (!impersonation) return null;
 
   return (
     <div className="px-5 lg:px-8 py-2.5 flex items-center justify-between gap-4 bg-gradient-to-r from-amber-950 to-amber-900 border-b border-amber-800">
-      <div className="flex items-center gap-3">
-        <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-500 text-amber-950">
-          SUPERADMIN
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-500 text-amber-950 flex-shrink-0">
+          SOPORTE
         </span>
-        <p className="text-sm font-medium text-amber-200">
-          Estás viendo <strong>{info.org_name}</strong> como administrador
+        <p className="text-sm font-medium text-amber-200 truncate">
+          {impersonation.by} está viendo <strong>{organization?.name}</strong> como administrador
+          {minutesLeft !== null && <> · {minutesLeft} min restantes</>} · todo queda registrado
         </p>
       </div>
       <button
-        onClick={handleExit}
+        onClick={() => logout()}
         className="text-xs font-semibold px-3 py-1.5 rounded-lg flex-shrink-0 bg-amber-500 text-amber-950 hover:bg-amber-400 transition-colors"
       >
         Salir ←
@@ -624,21 +612,8 @@ function OrgSwitcher({ currentSlug }) {
     }
     setLoading(true);
     try {
-      const token = Cookies.get("token");
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010";
-      const res = await fetch(`${apiUrl}/api/v1/auth/switch_org`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ target_slug: targetSlug }),
-      });
-      if (!res.ok) throw new Error("switch failed");
-      const data = await res.json();
-      Cookies.set("token", data.token, { expires: 1 / 24 });
-      Cookies.set("refresh_token", data.refresh_token, { expires: 30 });
-      Cookies.set("organization_slug", targetSlug, { expires: 30 });
+      await api.post("/api/v1/auth/switch_org", { target_slug: targetSlug });
+      markPortalSession(targetSlug);
       window.location.href = "/dashboard";
     } catch {
       import("sonner").then(({ toast }) =>
