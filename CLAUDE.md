@@ -63,7 +63,7 @@ For post-login redirects or logout, always use `window.location.href` (not `rout
 ### API client (`src/lib/api.js`)
 Axios instance that auto-attaches `Authorization: Bearer <token>` and `X-Organization-Slug` headers on every request. Handles silent token refresh on 401 (queues concurrent requests while refreshing). Also intercepts 402 (license issues) and 429 (rate limiting).
 
-A separate `src/lib/superadminApi.js` exists for superadmin-only requests (different cookie set).
+The backoffice uses `src/lib/backofficeApi.js` (own httpOnly cookie session `agendia_sa_*`, MFA, no `X-Organization-Slug`). `src/lib/superadminApi.js` is only a compatibility alias of it.
 
 **Error codes to handle:**
 | HTTP | `code` in body | Frontend action |
@@ -78,7 +78,7 @@ A separate `src/lib/superadminApi.js` exists for superadmin-only requests (diffe
 - `/` — public landing
 - `/login`, `/register`, `/forgot-password`, `/reset-password` — unauthenticated
 - `/dashboard/*` — requires auth (any non-superadmin role); layout in `src/app/dashboard/layout.js`
-- `/superadmin/*` — requires `role === "superadmin"`
+- `/backoffice/*` — equipo Agendia (replaces `/superadmin`). Login + mandatory TOTP MFA, internal roles `owner | support | sales | finance`
 
 ### RBAC in the frontend
 Navigation is filtered in `getNavGroups()` inside `dashboard/layout.js`. Per-page guards use `<AccessDenied />` from `src/components/AccessDenied.js` — always render it **after** all hooks. Feature locks (plan gating) use `useFeature(featureName)` / `useFeatures()` from `src/lib/useFeature.js`, which reads `organization.features[]` from AuthContext.
@@ -176,6 +176,18 @@ Gated behind `useFeature("inventory")` (Enterprise plan only). Pages in `src/app
 
 ### CSV export
 `src/lib/exportCSV.js` defines column schemas and `downloadCSV()`. Time fields use `.slice(11, 16)` directly on ISO strings.
+
+### Backoffice (`src/app/backoffice`)
+- Nav and role filtering in `(panel)/layout.js` (`NAV`); per-button checks with `can(me, ...roles)` from `components/backoffice/MeContext`.
+- UI kit in `components/backoffice/ui.jsx` (Card, Table, Modal, Badge, Button, Field…) — reuse it, don't mix dashboard components in.
+- Sensitive actions ask for a reason with `ReasonDialog`; step-up MFA is handled globally by `backofficeApi` (`step_up_required` → dialog → retry).
+- Support tools: `usuarios/` + `UserSupportDialog` (cross-clinic user support), client 360° page `clientes/[id]` (license, payments, `OrganizationDialog`, `FeaturesCard` per-client feature overrides), `correos/` (email history), `anuncios/` (announcements shown in the clinic portal via `components/AnnouncementsBanner.js`), `auditoria/`.
+- When the API gets a new audited action, add its label in `auditoria/page.js` (`LABELS`, and `EVENTS` for filters).
+- CSV downloads: `<CsvButton kind="customers|payments|users|audit_logs|email_logs" params={filters} />`.
+- The backoffice has a strict nonce CSP (`src/middleware.js`); the rest of the portal uses `next.config.mjs` CSP. Files (logos, attachments) are served from Supabase Storage via signed URLs, so `connect-src` includes `STORAGE_ORIGIN`.
+
+### Deploy
+Vercel deploys from `main`. Flow: `feature/*` → `development` → `main`, only after the matching API is live on Render. Never push/merge to `development` or `main` unless the user asks.
 
 ## Key conventions
 

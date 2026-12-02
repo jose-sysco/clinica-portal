@@ -12,7 +12,7 @@ Portal web SaaS multitenant para gestión de clínicas médicas, veterinarias y 
 | Estilos | Tailwind CSS + estilos inline |
 | Componentes UI | Radix UI + shadcn/ui |
 | HTTP | Axios (`src/lib/api.js`) con interceptores de token y refresh |
-| Auth | JWT via cookies (`js-cookie`) + `AuthContext` global |
+| Auth | Sesión en cookies httpOnly emitidas por la API + `AuthContext` global |
 | Gráficas | Recharts |
 | PDF | `@react-pdf/renderer` |
 | Notificaciones | Sonner (toasts) |
@@ -41,12 +41,32 @@ src/app/
 │   ├── users/                # Gestión de usuarios (solo admin)
 │   ├── settings/             # Configuración de organización (solo admin)
 │   └── profile/              # Perfil del usuario actual
-└── superadmin/
-    ├── login/                # Login exclusivo superadmin
-    ├── layout.js             # Guard: solo role = superadmin
-    ├── page.js               # Dashboard superadmin con métricas globales
-    └── organizations/        # Gestión de clínicas y licencias
+└── backoffice/               # Equipo Agendia (reemplaza a /superadmin)
+    ├── login/  mfa/          # Login + verificación en dos pasos (TOTP) obligatoria
+    └── (panel)/
+        ├── page.js           # Inicio: MRR, clientes, pruebas, alertas
+        ├── clientes/         # Lista con salud del cliente y ficha 360° (licencia, pagos,
+        │                     #   funciones por cliente, editar datos, usuarios, notas, historial)
+        ├── tareas/           # Tareas del equipo en todos los clientes
+        ├── usuarios/         # Soporte de usuarios de todas las clínicas
+        ├── cobros/  ventas/  planes/
+        ├── plataforma/       # Salud del sistema, uso, seguridad, trabajos fallidos, archivos
+        ├── correos/          # Historial de correos enviados (enviado / falló)
+        ├── anuncios/         # Avisos que se muestran dentro del portal de las clínicas
+        ├── auditoria/        # Bitácora inmutable con resumen de cada cambio
+        ├── equipo/           # Miembros del equipo y sus roles
+        └── cuenta/           # MFA y códigos de respaldo
 ```
+
+---
+
+## Backoffice (`/backoffice`)
+
+- Cliente HTTP: `src/lib/backofficeApi.js` (cookies `agendia_sa_*`, sin `X-Organization-Slug`). Las acciones sensibles responden `step_up_required` y el diálogo global pide el código MFA y reintenta solo.
+- Roles internos: `owner`, `support`, `sales`, `finance`. El menú se filtra en `(panel)/layout.js` (`NAV`) y los botones con `can(me, ...roles)` (`MeContext`).
+- Acciones con motivo: `ReasonDialog` (`components/backoffice/security.jsx`).
+- Componentes: `components/backoffice/ui.jsx` (Card, Table, Modal, Badge…), `UserSupportDialog`, `CsvButton`, `customer-dialogs.jsx` (licencia, pago, datos de la clínica, funciones por cliente).
+- CSP estricta con nonce (`src/middleware.js`); el resto del portal usa la CSP de `next.config.mjs`, que permite `connect-src` a la API y a Supabase Storage.
 
 ---
 
@@ -109,6 +129,8 @@ Items bloqueados en el sidebar muestran ícono de candado y no son navegables.
 | `TableSkeleton` | Skeleton loader para tablas |
 | `EmptyState` | Estado vacío genérico |
 | `ExportCSVButton` | Exportación de datos a CSV |
+| `AnnouncementsBanner` | Avisos del equipo Agendia arriba del dashboard (se publican desde el backoffice) |
+| `PaymentReminder` | Recordatorio de pago los últimos días del mes |
 
 ---
 
@@ -122,6 +144,7 @@ Items bloqueados en el sidebar muestran ícono de candado y no son navegables.
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:3010
+NEXT_PUBLIC_STORAGE_ORIGIN=https://<proyecto>.storage.supabase.co   # opcional (CSP); por defecto el proyecto de producción
 ```
 
 ---
@@ -134,6 +157,12 @@ npm run dev      # http://localhost:3000
 npm run build
 npm run start
 ```
+
+---
+
+## Despliegue
+
+Vercel despliega desde `main`. Flujo: rama `feature/*` → `development` → `main`, siempre **después** de que la API correspondiente ya esté viva en Render.
 
 ---
 
