@@ -150,7 +150,7 @@ export default function SuperadminPlansPage() {
                 {meta.label || plan.name}
               </p>
               <div className="flex items-center gap-1 mb-1">
-                <span className="text-xs" style={{ color: "var(--muted-foreground)" }}>$</span>
+                <span className="text-xs" style={{ color: "var(--muted-foreground)" }} title="Quetzales">Q</span>
                 <input
                   type="number"
                   min="0"

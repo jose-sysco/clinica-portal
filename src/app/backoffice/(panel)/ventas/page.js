@@ -6,9 +6,9 @@ import { toast } from "sonner";
 import MonthPicker from "@/components/backoffice/MonthPicker";
 
 const PLANS = [
-  { key: "basic",        label: "Starter",   color: "#3b82f6" },
-  { key: "professional", label: "Pro",        color: "#8b5cf6" },
-  { key: "enterprise",   label: "Enterprise", color: "#06b6d4" },
+  { key: "basic",        label: "Básico",      color: "#3b82f6" },
+  { key: "professional", label: "Profesional", color: "#8b5cf6" },
+  { key: "enterprise",   label: "Empresarial", color: "#06b6d4" },
 ];
 
 const EMPTY_FORM = {
@@ -547,7 +547,7 @@ export default function SalespersonsPage() {
               <table className="w-full" style={{ backgroundColor: "var(--background)" }}>
                 <thead>
                   <tr style={{ backgroundColor: "var(--card)", borderBottom: "1px solid var(--border)" }}>
-                    {["Vendedor", "Contacto", "Starter", "Pro", "Enterprise", "Clientes", ""].map((h) => (
+                    {["Vendedor", "Contacto", "Básico", "Profesional", "Empresarial", "Clientes", ""].map((h) => (
                       <th key={h} className="text-left px-5 py-2 text-xs font-semibold uppercase tracking-wider"
                         style={{ color: "var(--muted-foreground)" }}>{h}</th>
                     ))}

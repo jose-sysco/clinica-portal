@@ -5,7 +5,7 @@ import superadminApi from "@/lib/superadminApi";
 import { toast } from "sonner";
 
 const PLAN_LABEL = {
-  trial: "Trial", basic: "Starter", professional: "Pro", enterprise: "Enterprise",
+  trial: "Trial", basic: "Básico", professional: "Profesional", enterprise: "Empresarial",
 };
 const PLAN_COLOR = {
   trial: "#f59e0b", basic: "#3b82f6", professional: "#8b5cf6", enterprise: "#06b6d4",

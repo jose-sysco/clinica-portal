@@ -14,6 +14,8 @@ const EVENTS = {
   "backoffice.organizations": "Cambios de licencia / clientes",
   "backoffice.plan_configurations": "Cambios en planes",
   "backoffice.billing": "Pagos",
+  "backoffice.notes": "Notas y tareas",
+  "backoffice.salesperson": "Vendedores y comisiones",
   "backoffice.users": "Equipo",
   "backoffice.platform": "Acciones de plataforma",
 };
@@ -42,7 +44,22 @@ const LABELS = {
   "backoffice.users.reset_mfa": "Reinició el MFA de un miembro",
   "backoffice.platform.retry_job": "Reintentó un trabajo",
   "backoffice.platform.discard_job": "Descartó un trabajo",
+  "backoffice.notes.create": "Agregó una nota",
+  "backoffice.notes.update": "Editó una nota",
+  "backoffice.notes.destroy": "Eliminó una nota",
+  "backoffice.salespersons.create": "Agregó un vendedor",
+  "backoffice.salespersons.update": "Editó un vendedor",
+  "backoffice.salespersons.destroy": "Desactivó un vendedor",
+  "backoffice.salesperson_payments.create": "Registró una comisión",
+  "backoffice.salesperson_payments.update": "Actualizó una comisión",
+  "backoffice.salesperson_payments.destroy": "Eliminó una comisión",
 };
+
+// Para eventos sin traducción: "backoffice.algo.accion" → "Algo · accion" (nunca la ruta cruda).
+const labelFor = (action) =>
+  LABELS[action] || action.replace(/^backoffice\./, "").replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+const detailFor = (r) => r.reason || r.metadata?.summary || "";
 
 const SENSITIVE = /export|impersonate\.start|failed|reuse|backup_code|reset_mfa|change_password|discard/;
 
@@ -95,13 +112,14 @@ export default function AuditPage() {
             columns={[
               { key: "created_at", label: "Cuándo", render: (r) => <span className="whitespace-nowrap text-xs text-muted-foreground">{formatDateTime(r.created_at)}</span> },
               { key: "action", label: "Evento", render: (r) => SENSITIVE.test(r.action)
-                  ? <Badge color="var(--bo-warning)">{LABELS[r.action] || r.action}</Badge>
-                  : <span className="text-sm">{LABELS[r.action] || r.action.replace("backoffice.", "")}</span> },
+                  ? <Badge color="var(--bo-warning)">{labelFor(r.action)}</Badge>
+                  : <span className="text-sm">{labelFor(r.action)}</span> },
               { key: "actor_email", label: "Quién", render: (r) => <span className="text-xs">{r.actor_email || "—"}</span> },
               { key: "organization_name", label: "Cliente", render: (r) => <span className="text-xs">{r.organization_name || "—"}</span> },
               { key: "reason", label: "Motivo / detalle", render: (r) => (
-                <span className="text-xs text-muted-foreground break-words">
-                  {r.reason || (r.metadata?.path ? `${r.metadata.method} ${r.metadata.path}` : "")}
+                <span className="text-xs text-muted-foreground break-words"
+                      title={r.metadata?.path ? `${r.metadata.method} ${r.metadata.path}` : undefined}>
+                  {r.reason && r.metadata?.summary ? <>{r.reason}<br />{r.metadata.summary}</> : detailFor(r) || "—"}
                 </span>
               ) },
               { key: "ip", label: "IP", render: (r) => <code className="text-[11px] text-muted-foreground">{r.ip}</code> },
