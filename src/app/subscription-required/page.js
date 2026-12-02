@@ -1,7 +1,8 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import Cookies from "@/lib/cookies";
+import api from "@/lib/api";
+import { clearPortalSession } from "@/lib/session";
 import { Suspense } from "react";
 
 const reasons = {
@@ -30,10 +31,13 @@ function SubscriptionContent() {
   const reasonKey = searchParams.get("reason") || "expired";
   const reason = reasons[reasonKey] || reasons.expired;
 
-  const handleLogout = () => {
-    Cookies.remove("token");
-    Cookies.remove("refresh_token");
-    Cookies.remove("organization_slug");
+  const handleLogout = async () => {
+    try {
+      await api.delete("/api/v1/auth/sign_out");
+    } catch {
+      // sesión ya vencida: igual limpiamos
+    }
+    clearPortalSession();
     window.location.href = "/login";
   };
 

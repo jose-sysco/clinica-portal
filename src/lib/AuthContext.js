@@ -3,37 +3,40 @@
 import { createContext, useContext, useState, useEffect } from "react"
 import Cookies from "@/lib/cookies";
 import api from "./api"
+import { PORTAL_HINT, markPortalSession, clearPortalSession, getImpersonation } from "./session"
 
 const AuthContext = createContext({})
 
 export function AuthProvider({ children }) {
-  const [user,         setUser]         = useState(null)
-  const [organization, setOrganization] = useState(null)
-  const [loading,      setLoading]      = useState(true)
-
-  useEffect(() => {
-    const token = Cookies.get('token')
-    if (token) {
-      fetchMe()
-    } else {
-      setLoading(false)
-    }
-  }, [])
+  const [user,          setUser]          = useState(null)
+  const [organization,  setOrganization]  = useState(null)
+  const [impersonation, setImpersonation] = useState(null)
+  const [loading,       setLoading]       = useState(true)
 
   const fetchMe = async () => {
     try {
       const response = await api.get('/api/v1/me')
       setUser(response.data)
       setOrganization(response.data.organization)
+      setImpersonation(response.data.impersonation || null)
     } catch {
-      // Si fetchMe falla (401 + refresh fallido), api.js ya limpió cookies
-      // y redirigió a /login. Solo nos aseguramos de limpiar el estado.
+      // Si /me falla (401 + refresh fallido), api.js ya limpió la sesión y
+      // redirigió. Sólo limpiamos el estado.
       setUser(null)
       setOrganization(null)
+      setImpersonation(null)
     } finally {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    // La sesión real está en una cookie httpOnly (no visible desde JS):
+    // el indicador sólo evita una llamada inútil cuando no hay sesión.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (Cookies.get(PORTAL_HINT) && Cookies.get('organization_slug')) fetchMe()
+    else setLoading(false)
+  }, [])
 
   const login = async (slug, email, password) => {
     const response = await api.post('/api/v1/auth/sign_in',
@@ -41,41 +44,31 @@ export function AuthProvider({ children }) {
       { headers: { 'X-Organization-Slug': slug } }
     )
 
-    const { token, refresh_token } = response.data
-
-    const secure = window.location.protocol === "https:"
-    const cookieOpts = (days) => ({ expires: days, secure, sameSite: "Strict" })
-
-    // Access token: 1 hora (mismo que el JWT en el backend)
-    Cookies.set('token',             token,         cookieOpts(1 / 24))
-    // Refresh token: 30 días
-    Cookies.set('refresh_token',     refresh_token, cookieOpts(30))
-    Cookies.set('organization_slug', slug,          cookieOpts(30))
-
+    markPortalSession(slug)
     setUser(response.data.user)
     setOrganization(response.data.organization)
+    setImpersonation(null)
 
     return response.data
   }
 
-  const logout = async (currentUser) => {
-    const isSuperadmin = (currentUser || user)?.role === 'superadmin'
+  const logout = async () => {
+    const imp = getImpersonation()
     try {
-      await api.delete('/api/v1/auth/sign_out', {
-        data: { refresh_token: Cookies.get('refresh_token') }
-      })
+      await api.delete('/api/v1/auth/sign_out')
+    } catch {
+      // Aunque falle (sesión ya vencida), limpiamos localmente
     } finally {
-      Cookies.remove('token')
-      Cookies.remove('refresh_token')
-      Cookies.remove('organization_slug')
+      clearPortalSession()
       setUser(null)
       setOrganization(null)
-      window.location.href = isSuperadmin ? '/superadmin/login' : '/login'
+      setImpersonation(null)
+      window.location.href = imp?.return_to || '/login'
     }
   }
 
   return (
-    <AuthContext.Provider value={{ user, organization, loading, login, logout, fetchMe }}>
+    <AuthContext.Provider value={{ user, organization, impersonation, loading, login, logout, fetchMe }}>
       {children}
     </AuthContext.Provider>
   )
