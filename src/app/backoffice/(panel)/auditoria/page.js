@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ScrollText } from "lucide-react";
 import backofficeApi, { apiError } from "@/lib/backofficeApi";
+import { CsvButton } from "@/components/backoffice/CsvButton";
 import { Badge, Button, Card, Empty, Input, Loading, PageHeader, Select, Table, formatDateTime, number } from "@/components/backoffice/ui";
 
 const EVENTS = {
@@ -15,6 +16,9 @@ const EVENTS = {
   "backoffice.plan_configurations": "Cambios en planes",
   "backoffice.billing": "Pagos",
   "backoffice.notes": "Notas y tareas",
+  "backoffice.support_users": "Soporte de usuarios",
+  "backoffice.announcements": "Avisos",
+  "backoffice.export_csv": "Exportaciones CSV",
   "backoffice.salesperson": "Vendedores y comisiones",
   "backoffice.users": "Equipo",
   "backoffice.platform": "Acciones de plataforma",
@@ -35,6 +39,18 @@ const LABELS = {
   "backoffice.refresh_reuse_detected": "Reuso de sesión detectado",
   "backoffice.organizations.update_license": "Cambió la licencia",
   "backoffice.organizations.create": "Creó un cliente",
+  "backoffice.organizations.update": "Editó datos del cliente",
+  "backoffice.organizations.update_features": "Cambió funciones del cliente",
+  "backoffice.support_users.update": "Editó un usuario de clínica",
+  "backoffice.support_users.resend_verification": "Reenvió verificación de correo",
+  "backoffice.support_users.verify_email": "Marcó correo como verificado",
+  "backoffice.support_users.send_password_reset": "Envió enlace de contraseña",
+  "backoffice.support_users.unlock": "Desbloqueó login",
+  "backoffice.support_users.sign_out_all": "Cerró sesiones de un usuario",
+  "backoffice.announcements.create": "Publicó un aviso",
+  "backoffice.announcements.update": "Editó un aviso",
+  "backoffice.announcements.destroy": "Finalizó un aviso",
+  "backoffice.export_csv": "Exportó CSV",
   "backoffice.plan_configurations.update": "Modificó un plan",
   "backoffice.billing.create": "Registró un pago",
   "backoffice.billing.destroy": "Eliminó un pago",
@@ -61,7 +77,7 @@ const labelFor = (action) =>
 
 const detailFor = (r) => r.reason || r.metadata?.summary || "";
 
-const SENSITIVE = /export|impersonate\.start|failed|reuse|backup_code|reset_mfa|change_password|discard/;
+const SENSITIVE = /export|impersonate\.start|failed|reuse|backup_code|reset_mfa|change_password|discard|send_password_reset|unlock|sign_out_all|verify_email|update_features/;
 
 export default function AuditPage() {
   const [filters, setFilters] = useState({ event: "", from: "", to: "", actor: "", organization_id: "" });
@@ -90,7 +106,8 @@ export default function AuditPage() {
 
   return (
     <>
-      <PageHeader title="Auditoría" subtitle="Registro inmutable de las acciones sensibles del equipo" />
+      <PageHeader title="Auditoría" subtitle="Registro inmutable de las acciones sensibles del equipo"
+                  actions={<CsvButton kind="audit_logs" params={filters} />} />
       <div className="mb-4 flex flex-wrap gap-2">
         <Select value={filters.event} onChange={set("event")} className="w-auto" aria-label="Evento">
           {Object.entries(EVENTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

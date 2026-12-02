@@ -14,6 +14,7 @@ import { useFeatures } from "@/lib/useFeature";
 import GlobalSearch from "@/components/GlobalSearch";
 import NotificationBell from "@/components/NotificationBell";
 import PaymentReminder from "@/components/PaymentReminder";
+import AnnouncementsBanner from "@/components/AnnouncementsBanner";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { usePushSubscription } from "@/lib/usePushSubscription";
 
@@ -937,6 +938,9 @@ export default function DashboardLayout({ children }) {
 
         {/* Impersonation banner */}
         <ImpersonationBanner />
+
+        {/* Avisos del equipo Agendia (backoffice → Avisos) */}
+        <AnnouncementsBanner />
 
         {/* Trial banner */}
         {organization?.on_trial && <TrialBanner organization={organization} />}
