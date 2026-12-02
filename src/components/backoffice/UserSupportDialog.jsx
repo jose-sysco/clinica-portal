@@ -29,7 +29,7 @@ const ACTIONS = {
   verify_email:        { title: "Marcar correo como verificado", description: "Úsalo sólo si confirmaste por otro medio que el correo es del usuario.", confirm: "Marcar verificado", tone: "warning" },
   send_password_reset: { title: "Enviar enlace para restablecer contraseña", description: "El usuario recibirá un correo para crear una contraseña nueva. Nadie del equipo ve ni define la contraseña.", confirm: "Enviar enlace", tone: "primary" },
   unlock:              { title: "Desbloquear inicio de sesión", description: "Reinicia el contador de intentos fallidos para que pueda volver a intentar ahora mismo.", confirm: "Desbloquear", tone: "primary" },
-  sign_out_all:        { title: "Cerrar todas sus sesiones", description: "Tendrá que iniciar sesión de nuevo en todos sus dispositivos (útil si perdió un equipo).", confirm: "Cerrar sesiones", tone: "danger" },
+  sign_out_all:        { title: "Cerrar todas sus sesiones", description: "Lo saca de inmediato de todos sus dispositivos (y de cualquier sesión de soporte abierta). Tendrá que iniciar sesión de nuevo.", confirm: "Cerrar sesiones", tone: "danger" },
   status:              { title: "Cambiar estado del usuario", description: "Un usuario inactivo o bloqueado no puede iniciar sesión y se cierran sus sesiones.", confirm: "Guardar", tone: "warning" },
 };
 
@@ -114,7 +114,7 @@ export function UserSupportDialog({ userId, open, onOpenChange, onChanged }) {
               <Info label="Último ingreso" value={u.last_login_at ? timeAgo(u.last_login_at) : "Nunca"} />
               <Info label="Intentos fallidos (1 h)" value={`${u.login_attempts_last_hour} de ${u.login_attempts_limit}`}
                     tone={u.login_locked ? "bad" : undefined} />
-              <Info label="Sesiones abiertas" value={u.active_sessions} />
+              <Info label="Dispositivos con sesión" value={u.active_sessions} />
               <Info label="Alta" value={formatDateTime(u.created_at)} />
             </div>
 
@@ -134,7 +134,7 @@ export function UserSupportDialog({ userId, open, onOpenChange, onChanged }) {
                         title={u.login_attempts_last_hour === 0 ? "No tiene intentos fallidos en la última hora" : undefined}>
                   <Unlock className="size-4" aria-hidden /> Desbloquear login
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setReasonFor("sign_out_all")} disabled={u.active_sessions === 0}>
+                <Button size="sm" variant="ghost" onClick={() => setReasonFor("sign_out_all")}>
                   <LogOut className="size-4" aria-hidden /> Cerrar sesiones
                 </Button>
               </div>
