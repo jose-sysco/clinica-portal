@@ -1,5 +1,9 @@
 const isDev = process.env.NODE_ENV !== "production";
 const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3010").origin;
+// Archivos (logos, adjuntos) servidos desde Supabase Storage con URLs firmadas:
+// el portal los descarga con fetch (p. ej. el logo para los PDF de recibos).
+// Las URLs firmadas usan el host del endpoint S3 (<proyecto>.storage.supabase.co).
+const STORAGE_ORIGIN = new URL(process.env.NEXT_PUBLIC_STORAGE_ORIGIN || "https://jzxymuminlzbmpbyczqz.storage.supabase.co").origin;
 
 // CSP base del portal de clínicas: sólo se ejecutan scripts propios y el
 // navegador sólo puede hablar con la API (un XSS no puede cargar código de
@@ -12,7 +16,7 @@ const portalCsp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: https:${isDev ? " http://localhost:*" : ""}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${API_ORIGIN}${isDev ? " ws: http://localhost:*" : ""}`,
+  `connect-src 'self' ${API_ORIGIN} ${STORAGE_ORIGIN}${isDev ? " ws: http://localhost:*" : ""}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft, CalendarDays, Check, ClipboardList, CreditCard, Download, FileText, LogIn, Mail, MapPin, Phone,
-  Pin, Settings2, StickyNote, Trash2, UserCog,
+  Pencil, Pin, Settings2, StickyNote, Trash2, UserCog,
 } from "lucide-react";
 import { toast } from "sonner";
 import backofficeApi, { apiError } from "@/lib/backofficeApi";
 import { startImpersonation } from "@/lib/session";
 import { can, useBackofficeUser } from "@/components/backoffice/MeContext";
 import { ReasonDialog } from "@/components/backoffice/security";
-import { LicenseDialog, PaymentDialog } from "@/components/backoffice/customer-dialogs";
+import { FeaturesCard, LicenseDialog, OrganizationDialog, PaymentDialog } from "@/components/backoffice/customer-dialogs";
+import { UserStatusChips, UserSupportDialog } from "@/components/backoffice/UserSupportDialog";
 import { MonthlyBars } from "@/components/backoffice/charts";
 import {
   Badge, Button, Card, Empty, HealthBadge, Input, Loading, PlanBadge, Select, StatusBadge, Table, Textarea,
@@ -145,7 +146,8 @@ export default function CustomerDetail() {
   const [c, setC] = useState(null);
   const [error, setError] = useState(null);
   const [usageTab, setUsageTab] = useState("appointments");
-  const [dialog, setDialog] = useState(null); // license | payment | impersonate | export
+  const [dialog, setDialog] = useState(null); // license | payment | impersonate | export | organization
+  const [supportUser, setSupportUser] = useState(null);
 
   const load = useCallback(() => {
     backofficeApi.get(`/api/superadmin/customers/${id}`).then(({ data }) => setC(data)).catch((e) => setError(apiError(e)));
@@ -207,6 +209,9 @@ export default function CustomerDetail() {
         </div>
         <div className="flex flex-wrap gap-2">
           {can(me, "owner", "support") && (
+            <Button onClick={() => setDialog("organization")}><Pencil className="size-4" aria-hidden /> Editar datos</Button>
+          )}
+          {can(me, "owner", "support") && (
             <Button variant="warning" onClick={() => setDialog("impersonate")}><LogIn className="size-4" aria-hidden /> Entrar como cliente</Button>
           )}
           {can(me, "owner", "finance") && (
@@ -262,15 +267,18 @@ export default function CustomerDetail() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <Card title="Usuarios de la clínica" padded={false}>
+          <Card title="Usuarios de la clínica" padded={false}
+                description={can(me, "owner", "support") ? "Haz clic en un usuario para ayudarlo (contraseña, verificación, bloqueo, rol)" : undefined}
+                action={can(me, "owner", "support") && (
+                  <Link href={`/backoffice/correos?organization_id=${c.id}`} className="text-xs text-primary hover:underline">Correos enviados →</Link>
+                )}>
             <Table
               rows={c.users}
+              onRowClick={can(me, "owner", "support") ? (u) => setSupportUser(u.id) : undefined}
               columns={[
                 { key: "full_name", label: "Nombre", render: (u) => <div><p className="text-foreground">{u.full_name}</p><p className="text-xs text-muted-foreground">{u.email}</p></div> },
                 { key: "role", label: "Rol", render: (u) => ROLE_ES[u.role] || u.role },
-                { key: "status", label: "Estado", render: (u) => u.status === "active"
-                    ? (u.email_verified ? <span className="text-xs text-[var(--bo-success)]">Activo</span> : <Badge color="var(--bo-warning)">Sin verificar correo</Badge>)
-                    : <span className="text-xs text-muted-foreground">{u.status === "inactive" ? "Inactivo" : u.status}</span> },
+                { key: "status", label: "Estado", render: (u) => <UserStatusChips user={u} /> },
                 { key: "last_seen_at", label: "Último uso", render: (u) => <span className="text-xs text-muted-foreground">{timeAgo(u.last_seen_at || u.last_login_at)}</span> },
               ]}
               empty={<Empty title="Sin usuarios" />}
@@ -298,6 +306,8 @@ export default function CustomerDetail() {
 
         <div className="space-y-4">
           <Notes customer={c} onChange={load} />
+
+          <FeaturesCard customer={c} canEdit={can(me, "owner", "sales")} onSaved={load} />
 
           <Card title="Pagos" description={`Total cobrado ${money(c.billing.total_paid)}`}>
             {c.billing.records.length === 0 ? <p className="text-xs text-muted-foreground">Sin pagos registrados.</p> : (
@@ -330,6 +340,8 @@ export default function CustomerDetail() {
       </div>
 
       <LicenseDialog open={dialog === "license"} onOpenChange={(o) => setDialog(o ? "license" : null)} customer={c} onSaved={load} />
+      <OrganizationDialog open={dialog === "organization"} onOpenChange={(o) => setDialog(o ? "organization" : null)} customer={c} onSaved={load} />
+      <UserSupportDialog userId={supportUser} open={!!supportUser} onOpenChange={(o) => !o && setSupportUser(null)} onChanged={load} />
       <PaymentDialog open={dialog === "payment"} onOpenChange={(o) => setDialog(o ? "payment" : null)} customer={c} onSaved={load} />
       <ReasonDialog
         open={dialog === "impersonate"} onOpenChange={(o) => setDialog(o ? "impersonate" : null)}

@@ -6,6 +6,7 @@ import { CalendarRange, Receipt } from "lucide-react";
 import backofficeApi, { apiError } from "@/lib/backofficeApi";
 import { Button, Card, Empty, Loading, PageHeader, PlanBadge, Select, Stat, Table, monthLabel, money } from "@/components/backoffice/ui";
 import { cn } from "@/lib/utils";
+import { CsvButton } from "@/components/backoffice/CsvButton";
 
 const BUCKETS = [
   { key: "current", label: "Al día" },
@@ -40,6 +41,7 @@ export default function CollectionsPage() {
           <Select value={months} onChange={(e) => setMonths(Number(e.target.value))} className="w-auto" aria-label="Meses">
             {[3, 6, 12].map((m) => <option key={m} value={m}>Últimos {m} meses</option>)}
           </Select>
+          <CsvButton kind="payments" label="Pagos CSV" />
           <Link href="/backoffice/cobros/mensual"><Button><CalendarRange className="size-4" aria-hidden /> Registro mensual</Button></Link>
         </>}
       />

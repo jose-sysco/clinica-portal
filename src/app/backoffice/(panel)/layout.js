@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity, BadgeDollarSign, Briefcase, ClipboardList, Gauge, KeyRound, LayoutDashboard,
-  LogOut, Menu, Receipt, ScrollText, Search, Users, X,
+  LogOut, Mail, Megaphone, Menu, Receipt, ScrollText, Search, UserSearch, Users, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import backofficeApi from "@/lib/backofficeApi";
@@ -21,6 +21,7 @@ const NAV = [
     { href: "/backoffice",          label: "Inicio",   icon: LayoutDashboard, roles: "all", exact: true },
     { href: "/backoffice/clientes", label: "Clientes", icon: Users,           roles: "all" },
     { href: "/backoffice/tareas",   label: "Tareas",   icon: ClipboardList,   roles: "all" },
+    { href: "/backoffice/usuarios", label: "Usuarios", icon: UserSearch,      roles: ["owner", "support"] },
   ]},
   { group: "Negocio", items: [
     { href: "/backoffice/cobros",            label: "Cobros",     icon: Receipt,         roles: ["owner", "finance"] },
@@ -30,6 +31,8 @@ const NAV = [
   ]},
   { group: "Operación", items: [
     { href: "/backoffice/plataforma", label: "Plataforma", icon: Activity,   roles: ["owner", "support"] },
+    { href: "/backoffice/correos",    label: "Correos",    icon: Mail,       roles: ["owner", "support"] },
+    { href: "/backoffice/anuncios",   label: "Avisos",     icon: Megaphone,  roles: ["owner", "support"] },
     { href: "/backoffice/auditoria",  label: "Auditoría",  icon: ScrollText, roles: ["owner"] },
     { href: "/backoffice/equipo",     label: "Equipo",     icon: KeyRound,   roles: ["owner"] },
   ]},

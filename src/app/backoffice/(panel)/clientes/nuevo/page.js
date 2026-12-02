@@ -4,38 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import superadminApi from "@/lib/superadminApi";
 import { toast } from "sonner";
-
-const CLINIC_TYPE_OPTIONS = [
-  { value: "veterinary",    label: "Veterinaria" },
-  { value: "pediatric",     label: "Pediatría" },
-  { value: "general",       label: "Medicina General" },
-  { value: "dental",        label: "Odontología" },
-  { value: "psychology",    label: "Psicología" },
-  { value: "physiotherapy", label: "Fisioterapia" },
-  { value: "nutrition",     label: "Nutrición" },
-  { value: "beauty",        label: "Estética y Belleza" },
-  { value: "coaching",      label: "Coaching" },
-  { value: "legal",         label: "Servicios Legales" },
-  { value: "fitness",       label: "Fitness y Deporte" },
-];
-
-const TIMEZONE_OPTIONS = [
-  { value: "America/Guatemala",    label: "Guatemala (UTC-6)" },
-  { value: "America/Mexico_City",  label: "Ciudad de México (UTC-6/-5)" },
-  { value: "America/Tegucalpa",    label: "Honduras (UTC-6)" },
-  { value: "America/El_Salvador",  label: "El Salvador (UTC-6)" },
-  { value: "America/Managua",      label: "Nicaragua (UTC-6)" },
-  { value: "America/Costa_Rica",   label: "Costa Rica (UTC-6)" },
-  { value: "America/Panama",       label: "Panamá (UTC-5)" },
-  { value: "America/Bogota",       label: "Colombia (UTC-5)" },
-  { value: "America/Lima",         label: "Perú (UTC-5)" },
-  { value: "America/Santiago",     label: "Chile (UTC-4/-3)" },
-  { value: "America/Argentina/Buenos_Aires", label: "Argentina (UTC-3)" },
-  { value: "America/Sao_Paulo",    label: "Brasil (UTC-3)" },
-  { value: "America/New_York",     label: "Nueva York (UTC-5/-4)" },
-  { value: "America/Los_Angeles",  label: "Los Ángeles (UTC-8/-7)" },
-  { value: "Europe/Madrid",        label: "España (UTC+1/+2)" },
-];
+import { CLINIC_TYPE_OPTIONS, TIMEZONE_OPTIONS } from "@/components/backoffice/customer-dialogs";
 
 const inputStyle = {
   backgroundColor: "var(--background)",

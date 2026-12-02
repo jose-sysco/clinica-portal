@@ -10,6 +10,7 @@ import {
   Button, Card, Empty, HealthBadge, Input, Loading, PageHeader, PlanBadge, Select, StatusBadge, Table,
   healthMeta, money, timeAgo,
 } from "@/components/backoffice/ui";
+import { CsvButton } from "@/components/backoffice/CsvButton";
 
 const SORTS = {
   health:   { label: "Salud (peor primero)", fn: (a, b) => (a.health?.score ?? 0) - (b.health?.score ?? 0) },
@@ -84,9 +85,12 @@ function CustomersContent() {
       <PageHeader
         title="Clientes"
         subtitle={rows ? `${filtered.length} de ${rows.length} clínicas` : undefined}
-        actions={can(me, "owner", "sales") && (
-          <Link href="/backoffice/clientes/nuevo"><Button variant="primary"><Plus className="size-4" aria-hidden /> Nuevo cliente</Button></Link>
-        )}
+        actions={<>
+          <CsvButton kind="customers" />
+          {can(me, "owner", "sales") && (
+            <Link href="/backoffice/clientes/nuevo"><Button variant="primary"><Plus className="size-4" aria-hidden /> Nuevo cliente</Button></Link>
+          )}
+        </>}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
