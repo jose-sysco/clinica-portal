@@ -229,7 +229,7 @@ export default function CustomerDetail() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <div className="rounded-xl border border-border bg-card px-4 py-3.5">
           <p className="text-xs text-muted-foreground">Precio mensual</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{c.plan === "trial" ? "Prueba" : money(c.monthly_price)}</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums">{c.plan === "trial" ? "Prueba" : money(c.billing_price ?? c.monthly_price, c.billing_currency)}</p>
           <p className="text-xs text-muted-foreground">
             {c.plan === "trial"
               ? `${c.trial_days_remaining} días restantes`
@@ -309,13 +309,13 @@ export default function CustomerDetail() {
 
           <FeaturesCard customer={c} canEdit={can(me, "owner", "sales")} onSaved={load} />
 
-          <Card title="Pagos" description={`Total cobrado ${money(c.billing.total_paid)}`}>
+          <Card title="Pagos" description={`Total cobrado ${money(c.billing.total_paid, c.billing.billing_currency)}`}>
             {c.billing.records.length === 0 ? <p className="text-xs text-muted-foreground">Sin pagos registrados.</p> : (
               <ul className="space-y-2 text-sm">
                 {c.billing.records.slice(0, 8).map((r) => (
                   <li key={r.id} className="flex items-center justify-between">
                     <span className="text-muted-foreground">{formatDate(`${r.period}-01`, { month: "long", year: "numeric" })}</span>
-                    <span className="tabular-nums">{r.currency === "USD" ? "$" : "Q"}{r.amount_paid.toLocaleString("es-GT")}</span>
+                    <span className="tabular-nums">{money(r.amount_paid, r.currency)}</span>
                   </li>
                 ))}
               </ul>

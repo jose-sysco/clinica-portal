@@ -51,7 +51,9 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
       plan: customer.plan,
       status: customer.status,
       trial_ends_at: toDateInput(customer.trial_ends_at),
-      locked_price_monthly: customer.has_custom_price ? customer.monthly_price : "",
+      locked_price_monthly: customer.has_custom_price ? customer.locked_price_monthly : "",
+      locked_price_monthly_usd: customer.locked_price_monthly_usd ?? "",
+      billing_currency: customer.billing_currency || "GTQ",
       max_doctors_override: customer.max_doctors_override ?? "",
       max_patients_override: customer.max_patients_override ?? "",
       salesperson_id: customer.salesperson?.id ?? "",
@@ -76,6 +78,13 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
       if (form.plan === "trial" && form.trial_ends_at) payload.trial_ends_at = form.trial_ends_at;
       if (form.plan !== "trial" && form.billing_starts_on) payload.billing_starts_on = form.billing_starts_on;
       if (form.locked_price_monthly !== "") payload.locked_price_monthly = form.locked_price_monthly;
+      payload.billing_currency = form.billing_currency;
+      // El precio en USD se envía si se cambió o si el cliente paga en USD
+      // (así no se reemplaza por el del catálogo al cambiar de plan).
+      const usdChanged = String(form.locked_price_monthly_usd) !== String(customer.locked_price_monthly_usd ?? "");
+      if (form.locked_price_monthly_usd !== "" && (usdChanged || form.billing_currency === "USD")) {
+        payload.locked_price_monthly_usd = form.locked_price_monthly_usd;
+      }
       payload.max_doctors_override  = form.max_doctors_override  === "" ? null : form.max_doctors_override;
       payload.max_patients_override = form.max_patients_override === "" ? null : form.max_patients_override;
 
@@ -114,8 +123,18 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
               <Input type="month" value={form.billing_starts_on || ""} onChange={set("billing_starts_on")} />
             </Field>
           )}
+          <Field label="Moneda de cobro" hint="La que ve el cliente y en la que paga">
+            <Select value={form.billing_currency || "GTQ"} onChange={set("billing_currency")}>
+              <option value="GTQ">GTQ (Quetzales)</option>
+              <option value="USD">USD (Dólares)</option>
+            </Select>
+          </Field>
           <Field label="Precio pactado (GTQ)" hint="Vacío = precio del plan">
             <Input type="number" min="0" step="0.01" value={form.locked_price_monthly ?? ""} onChange={set("locked_price_monthly")} />
+          </Field>
+          <Field label="Precio pactado (USD)" hint={form.billing_currency === "USD" ? "Obligatorio para cobrar en USD" : "Vacío = precio del plan"}>
+            <Input type="number" min="0" step="0.01" value={form.locked_price_monthly_usd ?? ""} onChange={set("locked_price_monthly_usd")}
+                   required={form.billing_currency === "USD"} />
           </Field>
           <Field label="Límite de doctores" hint="Vacío = el del plan">
             <Input type="number" min="0" step="1" value={form.max_doctors_override ?? ""} onChange={set("max_doctors_override")} />
@@ -152,11 +171,15 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
 export function PaymentDialog({ open, onOpenChange, customer, onSaved }) {
   const thisMonth = new Date().toISOString().slice(0, 7);
   const [form, setForm] = useState({ period: thisMonth, amount_paid: "", currency: "GTQ", notes: "" });
+  const currency = customer?.billing_currency || "GTQ";
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (open && customer) setForm({ period: thisMonth, amount_paid: customer.monthly_price || "", currency: "GTQ", notes: "" });
+    if (open && customer) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setForm({ period: thisMonth, amount_paid: customer.billing_price ?? customer.monthly_price ?? "",
+                currency: customer.billing_currency || "GTQ", notes: "" });
+    }
   }, [open, customer, thisMonth]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -181,8 +204,8 @@ export function PaymentDialog({ open, onOpenChange, customer, onSaved }) {
       <form onSubmit={save} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <Field label="Mes que cubre"><Input type="month" value={form.period} onChange={set("period")} required /></Field>
-          <Field label="Moneda">
-            <Select value={form.currency} onChange={set("currency")}><option value="GTQ">GTQ</option><option value="USD">USD</option></Select>
+          <Field label="Moneda" hint="La del cliente (se cambia en Licencia)">
+            <Input value={currency} disabled readOnly />
           </Field>
         </div>
         <Field label="Monto"><Input type="number" min="0.01" step="0.01" value={form.amount_paid} onChange={set("amount_paid")} required /></Field>
