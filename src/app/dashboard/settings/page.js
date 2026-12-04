@@ -353,21 +353,21 @@ export default function SettingsPage() {
 
           {/* Pricing + features row */}
           <div className="flex flex-wrap items-start justify-between gap-4">
-            {(organization?.plan_price_monthly || organization?.plan_price_monthly_usd) && (
-              <div>
-                <p className="text-xs font-medium mb-0.5" style={{ color: "#94a3b8" }}>Precio mensual</p>
-                <p className="text-base font-semibold" style={{ color: "#0f172a" }}>
-                  {organization.plan_price_monthly
-                    ? `Q${Number(organization.plan_price_monthly).toFixed(2)}`
-                    : `$${Number(organization.plan_price_monthly_usd).toFixed(2)}`}
-                  {organization.plan_price_monthly && organization.plan_price_monthly_usd && (
-                    <span className="text-xs font-normal ml-1.5" style={{ color: "#94a3b8" }}>
-                      (${Number(organization.plan_price_monthly_usd).toFixed(2)} USD)
-                    </span>
-                  )}
-                </p>
-              </div>
-            )}
+            {(() => {
+              // Precio en la moneda de cobro del cliente (GTQ o USD).
+              const currency = organization?.billing_currency || "GTQ";
+              const price = organization?.billing_price_monthly ??
+                (currency === "USD" ? organization?.plan_price_monthly_usd : organization?.plan_price_monthly);
+              if (!Number(price)) return null;
+              return (
+                <div>
+                  <p className="text-xs font-medium mb-0.5" style={{ color: "#94a3b8" }}>Precio mensual</p>
+                  <p className="text-base font-semibold" style={{ color: "#0f172a" }}>
+                    {currency === "USD" ? "US$" : "Q"}{Number(price).toFixed(2)}
+                  </p>
+                </div>
+              );
+            })()}
 
             {organization?.features?.length > 0 && (
               <div className="flex flex-wrap gap-1.5">

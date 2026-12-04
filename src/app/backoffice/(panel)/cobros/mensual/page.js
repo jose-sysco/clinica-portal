@@ -21,6 +21,14 @@ function parsePeriod(str) {
 function monthName(month, year) {
   return new Date(year, month - 1, 1).toLocaleDateString("es-GT", { month: "long", year: "numeric" });
 }
+// Monto con el símbolo de la moneda de cobro del cliente.
+function fmt(v, currency = "GTQ") {
+  return `${currency === "USD" ? "US$" : "Q"}${Number(v ?? 0).toFixed(2)}`;
+}
+function orgPrice(org) {
+  return org.billing_price ?? org.price_gtq;
+}
+
 function formatDate(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("es-GT", { day: "numeric", month: "short" });
@@ -86,6 +94,7 @@ function CommissionPanel({ summary, period }) {
 
 // ─── Payment modal ────────────────────────────────────────────────────────────
 function PaymentModal({ org, planPrice, period, onClose, onSaved }) {
+  const currency = org.billing_currency || "GTQ";
   const [amount,  setAmount]  = useState(String(planPrice || ""));
   const [notes,   setNotes]   = useState("");
   const [loading, setLoading] = useState(false);
@@ -98,10 +107,11 @@ function PaymentModal({ org, planPrice, period, onClose, onSaved }) {
         organization_id: org.id,
         period,
         amount_paid: parseFloat(amount),
+        currency,
         notes: notes.trim() || undefined,
       });
       onSaved(res.data);
-      toast.success(`Pago de Q${parseFloat(amount).toFixed(2)} registrado para ${org.name}`);
+      toast.success(`Pago de ${fmt(parseFloat(amount), currency)} registrado para ${org.name}`);
       onClose();
     } catch (err) {
       toast.error(err.response?.data?.errors?.[0] || "Error al registrar el pago");
@@ -133,13 +143,13 @@ function PaymentModal({ org, planPrice, period, onClose, onSaved }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: "var(--muted-foreground)" }}>
-              Monto pagado (GTQ)
+              Monto pagado ({currency})
             </label>
             <input type="number" step="0.01" min="0" required value={amount}
               onChange={(e) => setAmount(e.target.value)}
               className="w-full text-sm px-3 py-2.5 rounded-lg outline-none" style={inputStyle} />
             {planPrice > 0 && (
-              <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>Precio del plan: Q{planPrice.toFixed(2)}</p>
+              <p className="text-xs mt-1" style={{ color: "var(--muted-foreground)" }}>Precio pactado: {fmt(planPrice, currency)}</p>
             )}
           </div>
 
@@ -171,12 +181,13 @@ function PaymentModal({ org, planPrice, period, onClose, onSaved }) {
 // ─── CSV export ───────────────────────────────────────────────────────────────
 function exportCsv(data, period) {
   const rows = [
-    ["Organización", "Email", "Plan", "Estado", "Precio GTQ", "Precio especial", "Vendedor", "Monto pagado", "Notas", "Registrado por", "Fecha pago"],
+    ["Organización", "Email", "Plan", "Estado", "Moneda", "Precio", "Precio especial", "Vendedor", "Monto pagado", "Notas", "Registrado por", "Fecha pago"],
     ...(data?.data || []).map(({ organization: org, billing_record }) => [
       org.name, org.email,
       PLAN_LABEL[org.plan] || org.plan,
       org.status === "suspended" ? "Suspendida" : "Activa",
-      Number(org.price_gtq ?? 0).toFixed(2),
+      org.billing_currency || "GTQ",
+      Number(orgPrice(org) ?? 0).toFixed(2),
       org.has_custom_price ? "Sí" : "No",
       org.salesperson?.name || "",
       billing_record ? parseFloat(billing_record.amount_paid).toFixed(2) : "",
@@ -306,15 +317,15 @@ export default function BillingPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <SummaryCard label="Esperado"
             value={`Q${summary.total_expected_gtq.toLocaleString("es-GT", { minimumFractionDigits: 2 })}`}
-            sub={`${summary.total_orgs} organización${summary.total_orgs !== 1 ? "es" : ""} activas`}
+            sub={`${summary.total_expected_usd > 0 ? `+ ${fmt(summary.total_expected_usd, "USD")} · ` : ""}${summary.total_orgs} organización${summary.total_orgs !== 1 ? "es" : ""} activas`}
             color="var(--muted-foreground)" />
           <SummaryCard label="Cobrado"
             value={`Q${summary.total_collected_gtq.toLocaleString("es-GT", { minimumFractionDigits: 2 })}`}
-            sub={`${summary.paid} pago${summary.paid !== 1 ? "s" : ""} registrado${summary.paid !== 1 ? "s" : ""}`}
+            sub={`${summary.total_collected_usd > 0 ? `+ ${fmt(summary.total_collected_usd, "USD")} · ` : ""}${summary.paid} pago${summary.paid !== 1 ? "s" : ""} registrado${summary.paid !== 1 ? "s" : ""}`}
             color="#22c55e" />
           <SummaryCard label="Pendiente"
             value={`Q${(summary.total_expected_gtq - summary.total_collected_gtq).toLocaleString("es-GT", { minimumFractionDigits: 2 })}`}
-            sub={`${summary.pending} sin pagar`}
+            sub={`${summary.total_expected_usd > 0 ? `+ ${fmt((summary.total_expected_usd || 0) - (summary.total_collected_usd || 0), "USD")} · ` : ""}${summary.pending} sin pagar`}
             color={summary.pending > 0 ? "#f59e0b" : "#22c55e"} />
           <SummaryCard label="Completado"
             value={summary.total_orgs > 0 ? `${Math.round((summary.paid / summary.total_orgs) * 100)}%` : "—"}
@@ -354,7 +365,7 @@ export default function BillingPage() {
         <table className="w-full" style={{ backgroundColor: "var(--card)" }}>
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", backgroundColor: "var(--background)" }}>
-              {["Organización", "Plan", "Precio GTQ", "Vendedor", "Estado", `Pago ${monthName(month, year)}`, "Acciones"].map((h) => (
+              {["Organización", "Plan", "Precio", "Vendedor", "Estado", `Pago ${monthName(month, year)}`, "Acciones"].map((h) => (
                 <th key={h} className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider"
                   style={{ color: "var(--muted-foreground)" }}>{h}</th>
               ))}
@@ -413,7 +424,7 @@ export default function BillingPage() {
                   {/* Precio */}
                   <td className="px-5 py-4">
                     <p className="text-sm font-medium" style={{ color: org.has_custom_price ? "#f59e0b" : "var(--muted-foreground)" }}>
-                      Q{Number(org.price_gtq ?? 0).toFixed(2)}
+                      {fmt(orgPrice(org), org.billing_currency)}
                     </p>
                     {org.has_custom_price && (
                       <p className="text-xs" style={{ color: "var(--bo-warning)" }}>especial</p>
@@ -454,7 +465,7 @@ export default function BillingPage() {
                       <div>
                         <span className="text-xs font-semibold" style={{ color: "var(--bo-success)" }}>✓ Pagado</span>
                         <p className="text-xs mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                          Q{parseFloat(billing_record.amount_paid).toFixed(2)} · {formatDate(billing_record.recorded_at)}
+                          {fmt(billing_record.amount_paid, billing_record.currency)} · {formatDate(billing_record.recorded_at)}
                         </p>
                         {billing_record.notes && (
                           <p className="text-xs mt-0.5 italic" style={{ color: "var(--muted-foreground)" }}>{billing_record.notes}</p>
@@ -477,7 +488,7 @@ export default function BillingPage() {
                           Deshacer
                         </button>
                       ) : (
-                        <button onClick={() => setModal({ org, planPrice: org.price_gtq })}
+                        <button onClick={() => setModal({ org, planPrice: orgPrice(org) })}
                           className="text-xs px-2.5 py-1.5 rounded-lg font-medium transition-colors"
                           style={{ color: "#ffffff", backgroundColor: "#2563eb", border: "1px solid #2563eb" }}
                           onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#1d4ed8")}

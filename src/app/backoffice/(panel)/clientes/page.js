@@ -71,7 +71,7 @@ function CustomersContent() {
     ) },
     { key: "health", label: "Salud", render: (r) => <HealthBadge health={r.health} /> },
     { key: "plan", label: "Plan", render: (r) => <div className="flex items-center gap-1.5"><PlanBadge plan={r.plan} />{r.status !== "active" && <StatusBadge status={r.status} />}</div> },
-    { key: "price", label: "Mensual", align: "right", render: (r) => (r.plan === "trial" ? <span className="text-muted-foreground">—</span> : money(r.monthly_price)) },
+    { key: "price", label: "Mensual", align: "right", render: (r) => (r.plan === "trial" ? <span className="text-muted-foreground">—</span> : money(r.billing_price ?? r.monthly_price, r.billing_currency)) },
     { key: "paid", label: "Pago del mes", render: (r) => r.plan === "trial"
         ? <span className="text-xs text-muted-foreground">{r.trial_days_remaining > 0 ? `Prueba · ${r.trial_days_remaining} d` : "Prueba vencida"}</span>
         : r.paid_current_month ? <span className="text-xs text-[var(--bo-success)]">Pagado</span> : <span className="text-xs text-[var(--bo-warning)]">Pendiente</span> },

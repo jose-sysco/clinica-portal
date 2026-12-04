@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export const money = (v, currency = "GTQ") =>
   v === null || v === undefined
     ? "—"
-    : `${currency === "GTQ" ? "Q" : "$"}${Number(v).toLocaleString("es-GT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    : `${currency === "USD" ? "US$" : "Q"}${Number(v).toLocaleString("es-GT", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 export const number = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("es-GT"));
 
