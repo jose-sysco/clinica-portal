@@ -64,6 +64,7 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
   }, [open, customer]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const isUsd = form.billing_currency === "USD";
 
   const save = async (e) => {
     e.preventDefault();
@@ -77,13 +78,12 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
       };
       if (form.plan === "trial" && form.trial_ends_at) payload.trial_ends_at = form.trial_ends_at;
       if (form.plan !== "trial" && form.billing_starts_on) payload.billing_starts_on = form.billing_starts_on;
-      if (form.locked_price_monthly !== "") payload.locked_price_monthly = form.locked_price_monthly;
       payload.billing_currency = form.billing_currency;
-      // El precio en USD se envía si se cambió o si el cliente paga en USD
-      // (así no se reemplaza por el del catálogo al cambiar de plan).
-      const usdChanged = String(form.locked_price_monthly_usd) !== String(customer.locked_price_monthly_usd ?? "");
-      if (form.locked_price_monthly_usd !== "" && (usdChanged || form.billing_currency === "USD")) {
-        payload.locked_price_monthly_usd = form.locked_price_monthly_usd;
+      // Sólo se edita y envía el precio de la moneda de cobro activa.
+      if (form.billing_currency === "USD") {
+        if (form.locked_price_monthly_usd !== "") payload.locked_price_monthly_usd = form.locked_price_monthly_usd;
+      } else if (form.locked_price_monthly !== "") {
+        payload.locked_price_monthly = form.locked_price_monthly;
       }
       payload.max_doctors_override  = form.max_doctors_override  === "" ? null : form.max_doctors_override;
       payload.max_patients_override = form.max_patients_override === "" ? null : form.max_patients_override;
@@ -129,12 +129,13 @@ export function LicenseDialog({ open, onOpenChange, customer, onSaved }) {
               <option value="USD">USD (Dólares)</option>
             </Select>
           </Field>
-          <Field label="Precio pactado (GTQ)" hint="Vacío = precio del plan">
-            <Input type="number" min="0" step="0.01" value={form.locked_price_monthly ?? ""} onChange={set("locked_price_monthly")} />
+          <Field label="Precio pactado (GTQ)" hint={isUsd ? "Se cobra en USD" : "Vacío = precio del plan"}>
+            <Input type="number" min="0" step="0.01" value={form.locked_price_monthly ?? ""} onChange={set("locked_price_monthly")}
+                   disabled={isUsd} className={isUsd ? "cursor-not-allowed opacity-50" : undefined} />
           </Field>
-          <Field label="Precio pactado (USD)" hint={form.billing_currency === "USD" ? "Obligatorio para cobrar en USD" : "Vacío = precio del plan"}>
+          <Field label="Precio pactado (USD)" hint={isUsd ? "Obligatorio para cobrar en USD" : "Se cobra en GTQ"}>
             <Input type="number" min="0" step="0.01" value={form.locked_price_monthly_usd ?? ""} onChange={set("locked_price_monthly_usd")}
-                   required={form.billing_currency === "USD"} />
+                   required={isUsd} disabled={!isUsd} className={!isUsd ? "cursor-not-allowed opacity-50" : undefined} />
           </Field>
           <Field label="Límite de doctores" hint="Vacío = el del plan">
             <Input type="number" min="0" step="1" value={form.max_doctors_override ?? ""} onChange={set("max_doctors_override")} />
